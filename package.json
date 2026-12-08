@@ -117,5 +117,8 @@
     "react-dom": "^16.14.0",
     "redis": "^5.10.0",
     "slugify": "^1.6.6"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.0"
   }
 }
