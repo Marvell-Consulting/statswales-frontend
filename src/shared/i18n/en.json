@@ -2284,6 +2284,11 @@
         "try_1": "Try:",
         "try_2": "double-checking your spelling",
         "try_3": "searching again using different words"
+      },
+      "notice": {
+        "corrected": "No results for “{{keywords}}”. We searched for “{{searched}}” instead.",
+        "search_exactly": "Search for “{{keywords}}” exactly",
+        "related": "No results for “{{keywords}}”. These datasets may be related:"
       }
     },
     "topic_list": {

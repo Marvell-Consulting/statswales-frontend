@@ -57,6 +57,10 @@ export interface AppConfig {
     windowMs: number;
     maxRequests: number;
   };
+  search: {
+    // use smart search for everyone, not only people who have turned on the smart-search feature flag
+    smartForEveryone: boolean;
+  };
   auth: {
     providers: AuthProvider[];
     jwt: {

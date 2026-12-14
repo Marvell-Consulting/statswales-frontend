@@ -42,7 +42,9 @@ import {
   extendedValidator
 } from '../../shared/validators';
 import { FieldValidationError } from 'express-validator';
-import { SearchResultDTO } from '../../shared/dtos/search-result';
+import { SearchResultsDTO } from '../../shared/dtos/search-result';
+import { FeatureFlag } from '../../shared/enums/feature-flag';
+import { FEATURE_FLAG_COOKIE, isFeatureEnabled } from '../../shared/utils/feature-flags';
 import { sanitizeSearchResults } from '../../shared/utils/sanitize-search-results';
 import { PivotStage } from '../../shared/enums/pivot-stage';
 import { safeReferer } from '../../shared/utils/safe-referer';
@@ -401,22 +403,32 @@ export const downloadPublishedMetadata = async (req: Request, res: Response, nex
   }
 };
 
+// Smart search is for people who have turned on its feature flag, or for everyone once the setting is on. Someone
+// who asks to search exactly what they typed gets fts, which doesn't correct spelling or search by meaning. fts
+// stems English searches, so "accidents" also finds "accident". The backend searches Welsh without stemming.
+const searchMode = (req: Request): SearchMode => {
+  if (req.query.exact === 'true') return SearchMode.FTS;
+  const smart =
+    config.search.smartForEveryone ||
+    isFeatureEnabled(req.query, FeatureFlag.SmartSearch, req.cookies?.[FEATURE_FLAG_COOKIE]);
+  return smart ? SearchMode.Smart : SearchMode.FTS;
+};
+
 export const search = async (req: Request, res: Response) => {
   const keywords = req.query.keywords as string;
-  // fts stems English searches, so "accidents" also finds "accident". The backend searches Welsh without stemming.
-  const mode = SearchMode.FTS;
+  const mode = searchMode(req);
   const page = parseInt(req.query.page_number as string, 10) || 1;
   const limit = 20;
 
   if (keywords) {
     try {
       logger.info(`searching published datasets for: '${keywords}' using mode: ${mode}`);
-      const resultSet: ResultsetWithCount<SearchResultDTO> = await req.conapi.search(mode, keywords, page, limit);
-      const { data, count } = resultSet;
+      const resultSet: SearchResultsDTO = await req.conapi.search(mode, keywords, page, limit);
+      const { data, count, searched, confidence } = resultSet;
       const results = sanitizeSearchResults(data);
       const pagination = pageInfo(page, limit, count);
 
-      res.render('search', { keywords, results, count, ...pagination });
+      res.render('search', { keywords, results, count, searched, confidence, ...pagination });
       return;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {

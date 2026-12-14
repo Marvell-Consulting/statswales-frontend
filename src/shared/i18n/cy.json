@@ -2196,6 +2196,11 @@
         "try_1": "Ceisiwch:",
         "try_2": "ail-wirio eich sillafu",
         "try_3": "chwilio eto gan ddefnyddio geiriau gwahanol"
+      },
+      "notice": {
+        "corrected": "Dim canlyniadau ar gyfer “{{keywords}}”. Fe wnaethom chwilio am “{{searched}}” yn lle hynny.",
+        "search_exactly": "Chwilio am “{{keywords}}” yn union",
+        "related": "Dim canlyniadau ar gyfer “{{keywords}}”. Efallai bod y setiau data hyn yn berthnasol:"
       }
     },
     "topic_list": {
