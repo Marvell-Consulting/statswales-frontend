@@ -88,7 +88,7 @@ export default function Search(props) {
           </form>
 
           {props.searched && <CorrectedNotice keywords={keywords} searched={props.searched} />}
-          {props.results && props.confidence === 'related' && <RelatedHeading keywords={keywords} />}
+          {props.results?.length > 0 && props.confidence === 'related' && <RelatedHeading keywords={keywords} />}
           {props.results && props.confidence !== 'related' && <ResultCount total={props.count || 0} />}
           {props.results?.length > 0 && <SearchResults results={props.results} />}
           {props.results?.length === 0 && <NoResults />}

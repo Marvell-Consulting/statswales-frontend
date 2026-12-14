@@ -13,6 +13,7 @@ describe('Search', () => {
   let searches: URLSearchParams[] = [];
   let response: Record<string, unknown> = { data: [], count: 0 };
   const originalEnv = config.env;
+  const originalSmartForEveryone = config.search.smartForEveryone;
 
   beforeAll(() => {
     mockBackend.listen({ onUnhandledRequest: 'bypass' });
@@ -32,7 +33,7 @@ describe('Search', () => {
   afterEach(() => {
     mockBackend.resetHandlers();
     config.env = originalEnv;
-    config.search.smartForEveryone = false;
+    config.search.smartForEveryone = originalSmartForEveryone;
   });
 
   afterAll(() => mockBackend.close());
@@ -119,6 +120,15 @@ describe('Search', () => {
       expect(res.text).toContain('No results for “teeth”. These datasets may be related:');
       expect(res.text).not.toContain('search-result-count');
       expect(res.text).toContain('Dental appointments');
+    });
+
+    test('only suggests other searches on a page of possibly related results with nothing on it', async () => {
+      response = { data: [], count: 1, confidence: 'related' };
+
+      const res = await request(app).get('/en-GB/search?keywords=teeth&page_number=2');
+
+      expect(res.text).not.toContain('may be related');
+      expect(res.text).toContain('double-checking your spelling');
     });
 
     test('shows the number of results and no notice when the results match the search', async () => {
