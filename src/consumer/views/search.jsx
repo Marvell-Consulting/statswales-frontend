@@ -1,4 +1,5 @@
 import React from 'react';
+import qs from 'qs';
 
 import Layout from './components/Layout';
 import SearchResults from './components/SearchResults';
@@ -36,23 +37,64 @@ function ResultCount({ total }) {
   );
 }
 
+// A count split between results that match the search and those on related subjects. When the related results start
+// on a later page, their part of the count links to that page.
+function SplitCount({ matchCount, relatedCount, currentPage, pageSize }) {
+  const { buildUrl, url, i18n } = useLocals();
+  const relatedPage = Math.floor(matchCount / pageSize) + 1;
+  const related = <T count={relatedCount}>consumer.search.split.related</T>;
+  let relatedPart = related;
+  if (relatedPage > (currentPage || 1)) {
+    const [baseUrl, query] = url.split('?');
+    const href = buildUrl(baseUrl, i18n.language, { ...qs.parse(query), page_number: relatedPage });
+    relatedPart = (
+      <a className="govuk-link" href={href}>
+        {related}
+      </a>
+    );
+  }
+  return (
+    <p className="govuk-body search-split-count">
+      <T count={matchCount}>consumer.search.split.matches</T> <T>consumer.search.split.and</T> {relatedPart}.
+    </p>
+  );
+}
+
 function CorrectedNotice({ keywords, searched }) {
   const { buildUrl, i18n } = useLocals();
   return (
     <div className="search-notice">
-      <p className="govuk-body">
-        <T keywords={keywords} searched={searched} raw={true}>
-          consumer.search.notice.corrected
+      <p className="govuk-body govuk-!-margin-bottom-1">
+        <T searched={searched} raw={true}>
+          consumer.search.notice.showing_results_for
         </T>
       </p>
       <p className="govuk-body">
         <a className="govuk-link" href={buildUrl('/search', i18n.language, { keywords, exact: 'true' })}>
           <T keywords={keywords} raw={true}>
-            consumer.search.notice.search_exactly
+            consumer.search.notice.search_instead
           </T>
         </a>
       </p>
     </div>
+  );
+}
+
+// The phrase of a search that is all one phrase in quotes, straight or curly, without its quotes
+const QUOTES = /["“”]/;
+const exactPhrase = (keywords) => {
+  const match = /^\s*["“”](.+)["“”]\s*$/.exec(keywords || '');
+  if (!match || QUOTES.test(match[1])) return undefined;
+  return match[1].trim() || undefined;
+};
+
+function ExactPhraseNotice({ phrase }) {
+  return (
+    <p className="govuk-body search-notice">
+      <T phrase={phrase} raw={true}>
+        consumer.search.notice.exact_phrase
+      </T>
+    </p>
   );
 }
 
@@ -69,6 +111,10 @@ function RelatedHeading({ keywords }) {
 export default function Search(props) {
   const title = props.t('consumer.search.heading');
   const { keywords } = props;
+  const phrase = exactPhrase(keywords);
+  const matchCount = props.match_count || 0;
+  const relatedCount = props.related_count || 0;
+  const related = props.confidence === 'related' && matchCount === 0;
 
   return (
     <Layout {...props} noPad={true} title={title}>
@@ -80,16 +126,35 @@ export default function Search(props) {
             </label>
           </h1>
 
-          <form method="get" className="govuk-!-margin-bottom-6 search-form">
-            <input className="govuk-input" id="search-input" name="keywords" type="search" defaultValue={keywords} />
+          <form method="get" className="govuk-!-margin-bottom-2 search-form">
+            <input
+              className="govuk-input"
+              id="search-input"
+              name="keywords"
+              type="search"
+              defaultValue={keywords}
+              aria-describedby="search-hint"
+            />
             <button type="submit" className="govuk-button govuk-button-small" data-module="govuk-button">
               {props.t('consumer.search.button')}
             </button>
           </form>
+          <p id="search-hint" className="govuk-hint govuk-!-margin-bottom-6 search-hint">
+            <T>consumer.search.hint</T>
+          </p>
 
           {props.searched && <CorrectedNotice keywords={keywords} searched={props.searched} />}
-          {props.results?.length > 0 && props.confidence === 'related' && <RelatedHeading keywords={keywords} />}
-          {props.results && props.confidence !== 'related' && <ResultCount total={props.count || 0} />}
+          {props.results && phrase && <ExactPhraseNotice phrase={phrase} />}
+          {props.results?.length > 0 && related && <RelatedHeading keywords={keywords} />}
+          {props.results && !related && <ResultCount total={props.count || 0} />}
+          {props.results && !related && matchCount > 0 && relatedCount > 0 && (
+            <SplitCount
+              matchCount={matchCount}
+              relatedCount={relatedCount}
+              currentPage={props.current_page}
+              pageSize={props.page_size}
+            />
+          )}
           {props.results?.length > 0 && <SearchResults results={props.results} />}
           {props.results?.length === 0 && <NoResults />}
         </div>

@@ -2192,15 +2192,41 @@
       "button": "Chwilio",
       "result_count": "<strong>{{total}}</strong> canlyniadau",
       "result_count_truncated": "Dangos y <strong>{{count}}</strong> cyntaf o <strong>{{total}}</strong> o ganlyniadau",
+      "hint": "I ddod o hyd i union air neu ymadrodd, rhowch ef mewn dyfynodau, er enghraifft “gofal deintyddol”.",
       "no_results": {
         "try_1": "Ceisiwch:",
         "try_2": "ail-wirio eich sillafu",
         "try_3": "chwilio eto gan ddefnyddio geiriau gwahanol"
       },
       "notice": {
-        "corrected": "Dim canlyniadau ar gyfer “{{keywords}}”. Fe wnaethom chwilio am “{{searched}}” yn lle hynny.",
-        "search_exactly": "Chwilio am “{{keywords}}” yn union",
+        "showing_results_for": "Yn dangos canlyniadau ar gyfer “{{searched}}”",
+        "search_instead": "Chwilio am “{{keywords}}” yn lle hynny",
+        "exact_phrase": "Dim ond setiau data sy’n cynnwys yr union ymadrodd “{{phrase}}” sy’n cael eu dangos.",
         "related": "Dim canlyniadau ar gyfer “{{keywords}}”. Efallai bod y setiau data hyn yn berthnasol:"
+      },
+      "split": {
+        "matches_zero": "Mae {{count}} yn cyfateb i eiriau eich chwiliad",
+        "matches_one": "Mae {{count}} yn cyfateb i eiriau eich chwiliad",
+        "matches_two": "Mae {{count}} yn cyfateb i eiriau eich chwiliad",
+        "matches_few": "Mae {{count}} yn cyfateb i eiriau eich chwiliad",
+        "matches_many": "Mae {{count}} yn cyfateb i eiriau eich chwiliad",
+        "matches_other": "Mae {{count}} yn cyfateb i eiriau eich chwiliad",
+        "and": "ac",
+        "related_zero": "mae {{count}} ar bynciau cysylltiedig",
+        "related_one": "mae {{count}} ar bwnc cysylltiedig",
+        "related_two": "mae {{count}} ar bynciau cysylltiedig",
+        "related_few": "mae {{count}} ar bynciau cysylltiedig",
+        "related_many": "mae {{count}} ar bynciau cysylltiedig",
+        "related_other": "mae {{count}} ar bynciau cysylltiedig"
+      },
+      "reason": {
+        "contains": "Yn cynnwys",
+        "word": "“{{word}}”",
+        "word_form": "“{{word}}” (ffurf ar “{{searched}}”)",
+        "filter": "Mae “{{value}}” yn ei hidlydd {{dimension}}",
+        "similar": "Geiriau tebyg:",
+        "similar_word": "“{{word}}” (fel “{{similar_to}}”)",
+        "related": "Wedi’i ganfod oherwydd ei fod ar bwnc cysylltiedig"
       }
     },
     "topic_list": {

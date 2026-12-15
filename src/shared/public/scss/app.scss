@@ -96,5 +96,15 @@
     mark {
       background-color: colours.$whiteblue;
     }
+
+    // a word close in meaning to a search word, marked differently from the search's own words
+    .search-similar-word {
+      text-decoration: underline dotted;
+      text-underline-offset: 0.2em;
+    }
+  }
+
+  .search-reason {
+    color: #505a5f;
   }
 }

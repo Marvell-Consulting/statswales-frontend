@@ -424,11 +424,20 @@ export const search = async (req: Request, res: Response) => {
     try {
       logger.info(`searching published datasets for: '${keywords}' using mode: ${mode}`);
       const resultSet: SearchResultsDTO = await req.conapi.search(mode, keywords, page, limit);
-      const { data, count, searched, confidence } = resultSet;
+      const { data, count, searched, confidence, match_count, related_count } = resultSet;
       const results = sanitizeSearchResults(data);
       const pagination = pageInfo(page, limit, count);
 
-      res.render('search', { keywords, results, count, searched, confidence, ...pagination });
+      res.render('search', {
+        keywords,
+        results,
+        count,
+        searched,
+        confidence,
+        match_count,
+        related_count,
+        ...pagination
+      });
       return;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {

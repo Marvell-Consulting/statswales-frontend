@@ -7,6 +7,9 @@ import { AppEnv } from '../src/shared/config/env.enum';
 
 import { mockBackend } from './mocks/backend';
 
+// The page's text without its tags, as each part of a sentence may be in its own element
+const visibleText = (html: string) => html.replace(/<[^>]+>/g, '');
+
 const dataset = { id: 'ds-1', title: 'Dental appointments', summary: 'Appointments at NHS dental practices' };
 
 describe('Search', () => {
@@ -106,9 +109,9 @@ describe('Search', () => {
 
       const res = await request(app).get('/en-GB/search?keywords=censis');
 
-      expect(res.text).toContain('No results for “censis”. We searched for “census” instead.');
+      expect(res.text).toContain('Showing results for “census”');
       expect(res.text).toContain('href="/en-GB/search?keywords=censis&amp;exact=true"');
-      expect(res.text).toContain('Search for “censis” exactly');
+      expect(res.text).toContain('Search instead for “censis”');
       expect(res.text).toContain('Dental appointments');
     });
 
@@ -138,7 +141,7 @@ describe('Search', () => {
 
       expect(res.text).toContain('search-result-count');
       expect(res.text).not.toContain('may be related');
-      expect(res.text).not.toContain('We searched for');
+      expect(res.text).not.toContain('Showing results for');
     });
 
     test('shows the notices in Welsh on the Welsh site', async () => {
@@ -146,10 +149,8 @@ describe('Search', () => {
 
       const corrected = await request(app).get('/cy-GB/search?keywords=cyfrifad');
 
-      expect(corrected.text).toContain(
-        'Dim canlyniadau ar gyfer “cyfrifad”. Fe wnaethom chwilio am “cyfrifiad” yn lle hynny.'
-      );
-      expect(corrected.text).toContain('Chwilio am “cyfrifad” yn union');
+      expect(corrected.text).toContain('Yn dangos canlyniadau ar gyfer “cyfrifiad”');
+      expect(corrected.text).toContain('Chwilio am “cyfrifad” yn lle hynny');
 
       response = { data: [dataset], count: 1, confidence: 'related' };
 
@@ -158,6 +159,187 @@ describe('Search', () => {
       expect(related.text).toContain(
         'Dim canlyniadau ar gyfer “dannedd”. Efallai bod y setiau data hyn yn berthnasol:'
       );
+    });
+
+    test('says that a search in quotes shows only the exact phrase, without doubling the quotes', async () => {
+      response = { data: [dataset], count: 1, confidence: 'match' };
+
+      const straight = await request(app).get(`/en-GB/search?keywords=${encodeURIComponent('"dental care"')}`);
+      const curly = await request(app).get(`/en-GB/search?keywords=${encodeURIComponent('“dental care”')}`);
+
+      for (const res of [straight, curly]) {
+        expect(res.text).toContain('Only datasets containing the exact phrase “dental care” are shown.');
+        expect(res.text).not.toContain('““');
+      }
+    });
+
+    test('says nothing about an exact phrase when only part of the search is in quotes', async () => {
+      response = { data: [dataset], count: 1, confidence: 'match' };
+
+      const res = await request(app).get(`/en-GB/search?keywords=${encodeURIComponent('"dental care" wales')}`);
+
+      expect(res.text).not.toContain('exact phrase');
+    });
+
+    test('says under the search box how to search for an exact phrase', async () => {
+      const res = await request(app).get('/en-GB/search');
+
+      expect(res.text).toContain('To find an exact word or phrase, put it in quotes, for example “dental care”.');
+      expect(res.text).toContain('aria-describedby="search-hint"');
+      expect(res.text).toContain('id="search-hint"');
+    });
+
+    test('splits the number of results between those that match and those on related subjects', async () => {
+      response = { data: [dataset], count: 5, confidence: 'match', match_count: 3, related_count: 2 };
+
+      const res = await request(app).get('/en-GB/search?keywords=dental');
+
+      expect(res.text).toContain('<strong>5</strong> results');
+      expect(visibleText(res.text)).toContain('3 match your search words and 2 are on related subjects.');
+    });
+
+    test('splits the number of results in Welsh on the Welsh site', async () => {
+      response = { data: [dataset], count: 5, confidence: 'match', match_count: 3, related_count: 2 };
+
+      const res = await request(app).get('/cy-GB/search?keywords=deintyddol');
+
+      expect(visibleText(res.text)).toContain(
+        'Mae 3 yn cyfateb i eiriau eich chwiliad ac mae 2 ar bynciau cysylltiedig.'
+      );
+    });
+
+    test('uses the singular for 1 result of each kind', async () => {
+      response = { data: [dataset], count: 2, confidence: 'match', match_count: 1, related_count: 1 };
+
+      const res = await request(app).get('/en-GB/search?keywords=dental');
+
+      expect(res.text).toContain('1 matches your search words');
+      expect(res.text).toContain('1 is on a related subject');
+    });
+
+    test('does not split the number of results when none are on related subjects', async () => {
+      response = { data: [dataset], count: 3, confidence: 'match', match_count: 3, related_count: 0 };
+
+      const res = await request(app).get('/en-GB/search?keywords=dental');
+
+      expect(res.text).toContain('<strong>3</strong> results');
+      expect(res.text).not.toContain('match your search words');
+    });
+
+    test('links to the page where the related results start when it is a later page', async () => {
+      response = { data: [dataset], count: 35, confidence: 'match', match_count: 25, related_count: 10 };
+
+      const res = await request(app).get('/en-GB/search?keywords=dental&feature=smart-search');
+
+      expect(res.text).toMatch(
+        /<a class="govuk-link" href="\/en-GB\/search\?keywords=dental&amp;feature=smart-search&amp;page_number=2">(<span>)?10 are on related subjects/
+      );
+    });
+
+    test('does not link to related results that start on the page shown', async () => {
+      response = { data: [dataset], count: 35, confidence: 'match', match_count: 25, related_count: 10 };
+
+      const res = await request(app).get('/en-GB/search?keywords=dental&page_number=2');
+
+      expect(res.text).toContain('10 are on related subjects');
+      expect(res.text).not.toContain('page_number=2">');
+    });
+
+    test('shows the number of results, not "No results", when only filter values match', async () => {
+      const filtered = {
+        ...dataset,
+        found_by: 'filter',
+        filter_matches: [{ dimension: 'Condition', column: 'condition', reference: 'AST', value: 'Asthma' }]
+      };
+      response = { data: [filtered], count: 1, confidence: 'match', match_count: 1, related_count: 0 };
+
+      const res = await request(app).get('/en-GB/search?keywords=asthma');
+
+      expect(res.text).toContain('<strong>1</strong> results');
+      expect(res.text).not.toContain('No results');
+      expect(res.text).not.toContain('may be related');
+    });
+
+    test('shows the split count, not the related heading, when any result matches', async () => {
+      response = { data: [dataset], count: 3, confidence: 'related', match_count: 1, related_count: 2 };
+
+      const res = await request(app).get('/en-GB/search?keywords=asthma');
+
+      expect(res.text).not.toContain('may be related');
+      expect(visibleText(res.text)).toContain('1 matches your search words and 2 are on related subjects.');
+    });
+
+    describe('why each result was found', () => {
+      const search = async (result: Record<string, unknown>, lang = 'en-GB') => {
+        response = { data: [{ ...dataset, ...result }], count: 1, confidence: 'match', match_count: 1 };
+        return (await request(app).get(`/${lang}/search?keywords=dental%20appointments`)).text;
+      };
+
+      test('gives the words it contains, and the search word each is a form of', async () => {
+        const text = await search({
+          found_by: 'words',
+          matched_words: [
+            { word: 'dental', searched: 'dental' },
+            { word: 'appointment', searched: 'appointments' }
+          ]
+        });
+
+        expect(visibleText(text)).toContain('Contains “dental”, “appointment” (a form of “appointments”)');
+      });
+
+      test('gives the filter value it has', async () => {
+        const text = await search({
+          found_by: 'filter',
+          filter_matches: [{ dimension: 'Condition', column: 'condition', reference: 'AST', value: 'Asthma' }]
+        });
+
+        expect(text).toContain('Has “Asthma” in its Condition filter');
+      });
+
+      test('gives the similar words it has, and marks them in its title and summary', async () => {
+        const text = await search({
+          title: 'Dental practices',
+          summary: 'Checks at dental practices',
+          found_by: 'meaning',
+          similar_words: [{ word: 'Dental', similar_to: 'teeth' }]
+        });
+
+        expect(visibleText(text)).toContain('Similar words: “Dental” (like “teeth”)');
+        expect(text).toContain('<span class="search-similar-word">Dental</span> practices');
+        expect(text).toContain('Checks at <span class="search-similar-word">dental</span> practices');
+      });
+
+      test('says it is on a related subject when it has no similar words', async () => {
+        const text = await search({ found_by: 'meaning', similar_words: [] });
+
+        expect(text).toContain('Found because it’s on a related subject');
+      });
+
+      test('gives no reason when the backend does not say how it was found', async () => {
+        const text = await search({});
+
+        expect(text).not.toContain('search-reason');
+      });
+
+      test('shows the words and values as text, not as HTML', async () => {
+        const text = await search({
+          found_by: 'filter',
+          filter_matches: [{ dimension: '<i>Type</i>', column: 'type', reference: 'X', value: '<b>x</b>' }]
+        });
+
+        expect(text).toContain('Has “&lt;b&gt;x&lt;');
+        expect(text).toContain('in its &lt;i&gt;Type&lt;');
+        expect(text).not.toContain('<b>x</b>');
+      });
+
+      test('gives the reasons in Welsh on the Welsh site', async () => {
+        const text = await search(
+          { found_by: 'words', matched_words: [{ word: 'apwyntiad', searched: 'apwyntiadau' }] },
+          'cy-GB'
+        );
+
+        expect(visibleText(text)).toContain('Yn cynnwys “apwyntiad” (ffurf ar “apwyntiadau”)');
+      });
     });
 
     test('shows the search in a notice as text, not as HTML', async () => {

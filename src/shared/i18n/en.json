@@ -2280,15 +2280,33 @@
       "button": "Search",
       "result_count": "<strong>{{total}}</strong> results",
       "result_count_truncated": "Showing first <strong>{{count}}</strong> of <strong>{{total}}</strong> results",
+      "hint": "To find an exact word or phrase, put it in quotes, for example “dental care”.",
       "no_results": {
         "try_1": "Try:",
         "try_2": "double-checking your spelling",
         "try_3": "searching again using different words"
       },
       "notice": {
-        "corrected": "No results for “{{keywords}}”. We searched for “{{searched}}” instead.",
-        "search_exactly": "Search for “{{keywords}}” exactly",
+        "showing_results_for": "Showing results for “{{searched}}”",
+        "search_instead": "Search instead for “{{keywords}}”",
+        "exact_phrase": "Only datasets containing the exact phrase “{{phrase}}” are shown.",
         "related": "No results for “{{keywords}}”. These datasets may be related:"
+      },
+      "split": {
+        "matches_one": "{{count}} matches your search words",
+        "matches_other": "{{count}} match your search words",
+        "and": "and",
+        "related_one": "{{count}} is on a related subject",
+        "related_other": "{{count}} are on related subjects"
+      },
+      "reason": {
+        "contains": "Contains",
+        "word": "“{{word}}”",
+        "word_form": "“{{word}}” (a form of “{{searched}}”)",
+        "filter": "Has “{{value}}” in its {{dimension}} filter",
+        "similar": "Similar words:",
+        "similar_word": "“{{word}}” (like “{{similar_to}}”)",
+        "related": "Found because it’s on a related subject"
       }
     },
     "topic_list": {
