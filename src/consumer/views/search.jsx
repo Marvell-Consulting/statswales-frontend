@@ -4,6 +4,7 @@ import Layout from './components/Layout';
 import SearchResults from './components/SearchResults';
 import Pagination from '../../shared/views/components/Pagination';
 import T from '../../shared/views/components/T';
+import { useLocals } from '../../shared/views/context/Locals';
 
 function NoResults() {
   return (
@@ -35,6 +36,36 @@ function ResultCount({ total }) {
   );
 }
 
+function CorrectedNotice({ keywords, searched }) {
+  const { buildUrl, i18n } = useLocals();
+  return (
+    <div className="search-notice">
+      <p className="govuk-body">
+        <T keywords={keywords} searched={searched} raw={true}>
+          consumer.search.notice.corrected
+        </T>
+      </p>
+      <p className="govuk-body">
+        <a className="govuk-link" href={buildUrl('/search', i18n.language, { keywords, exact: 'true' })}>
+          <T keywords={keywords} raw={true}>
+            consumer.search.notice.search_exactly
+          </T>
+        </a>
+      </p>
+    </div>
+  );
+}
+
+function RelatedHeading({ keywords }) {
+  return (
+    <p className="govuk-heading-m search-related">
+      <T keywords={keywords} raw={true}>
+        consumer.search.notice.related
+      </T>
+    </p>
+  );
+}
+
 export default function Search(props) {
   const title = props.t('consumer.search.heading');
   const { keywords } = props;
@@ -56,7 +87,9 @@ export default function Search(props) {
             </button>
           </form>
 
-          {props.results && <ResultCount total={props.count || 0} />}
+          {props.searched && <CorrectedNotice keywords={keywords} searched={props.searched} />}
+          {props.results?.length > 0 && props.confidence === 'related' && <RelatedHeading keywords={keywords} />}
+          {props.results && props.confidence !== 'related' && <ResultCount total={props.count || 0} />}
           {props.results?.length > 0 && <SearchResults results={props.results} />}
           {props.results?.length === 0 && <NoResults />}
         </div>

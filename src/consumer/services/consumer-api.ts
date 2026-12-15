@@ -18,7 +18,7 @@ import { UnknownException } from '../../shared/exceptions/unknown.exception';
 import { RevisionDTO } from '../../shared/dtos/revision';
 import { DataOptionsDTO } from '../../shared/interfaces/data-options';
 import { SearchMode } from '../../shared/enums/search-mode';
-import { SearchResultDTO } from '../../shared/dtos/search-result';
+import { SearchResultsDTO } from '../../shared/dtos/search-result';
 
 const logger = parentLogger.child({ service: 'consumer-api' });
 
@@ -239,12 +239,7 @@ export class ConsumerApi {
     );
   }
 
-  public async search(
-    mode: SearchMode,
-    keywords: string,
-    pageNumber = 1,
-    pageSize = 100
-  ): Promise<ResultsetWithCount<SearchResultDTO>> {
+  public async search(mode: SearchMode, keywords: string, pageNumber = 1, pageSize = 100): Promise<SearchResultsDTO> {
     logger.debug(`Searching for: ${keywords} using mode: ${mode}`);
     const query = new URLSearchParams({
       mode,
@@ -253,9 +248,7 @@ export class ConsumerApi {
       page_size: pageSize.toString()
     });
 
-    return this.fetch({ url: 'v2/search', query }).then(
-      (response) => response.json() as unknown as ResultsetWithCount<SearchResultDTO>
-    );
+    return this.fetch({ url: 'v2/search', query }).then((response) => response.json() as unknown as SearchResultsDTO);
   }
 }
 

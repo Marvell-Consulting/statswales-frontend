@@ -55,6 +55,9 @@ export const getDefaultConfig = (): AppConfig => {
     logger: {
       level: (process.env.LOG_LEVEL as Level) || 'info'
     },
+    search: {
+      smartForEveryone: process.env.SEARCH_SMART_FOR_EVERYONE === 'true'
+    },
     rateLimit: {
       windowMs: 60000,
       maxRequests: 100
