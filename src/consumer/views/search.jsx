@@ -5,6 +5,8 @@ import Layout from './components/Layout';
 import SearchResults from './components/SearchResults';
 import Pagination from '../../shared/views/components/Pagination';
 import T from '../../shared/views/components/T';
+import { SearchMode } from '../../shared/enums/search-mode';
+import { PAGE_NUMBER_CAP } from '../../shared/utils/pagination';
 import { useLocals } from '../../shared/views/context/Locals';
 
 function NoResults() {
@@ -30,7 +32,7 @@ function NoResults() {
 function ResultCount({ total }) {
   return (
     <p className="govuk-heading-m search-result-count">
-      <T total={total} raw={true}>
+      <T total={total} count={total} raw={true}>
         consumer.search.result_count
       </T>
     </p>
@@ -38,13 +40,13 @@ function ResultCount({ total }) {
 }
 
 // A count split between results that match the search and those on related subjects. When the related results start
-// on a later page, their part of the count links to that page.
-function SplitCount({ matchCount, relatedCount, currentPage, pageSize }) {
+// on a later page that can be opened by number, their part of the count links to that page.
+function SplitCount({ matchCount, relatedCount, currentPage, pageSize, totalPages }) {
   const { buildUrl, url, i18n } = useLocals();
   const relatedPage = Math.floor(matchCount / pageSize) + 1;
   const related = <T count={relatedCount}>consumer.search.split.related</T>;
   let relatedPart = related;
-  if (relatedPage > (currentPage || 1)) {
+  if (relatedPage > (currentPage || 1) && relatedPage <= Math.min(totalPages || 1, PAGE_NUMBER_CAP)) {
     const [baseUrl, query] = url.split('?');
     const href = buildUrl(baseUrl, i18n.language, { ...qs.parse(query), page_number: relatedPage });
     relatedPart = (
@@ -80,12 +82,14 @@ function CorrectedNotice({ keywords, searched }) {
   );
 }
 
-// The phrase of a search that is all one phrase in quotes, straight or curly, without its quotes
+// The phrase of a search that is all one phrase in quotes, without its quotes. Smart search keeps a phrase in straight
+// or curly quotes, and the other searches only one in straight quotes.
 const QUOTES = /["“”]/;
-const exactPhrase = (keywords) => {
-  const match = /^\s*["“”](.+)["“”]\s*$/.exec(keywords || '');
-  if (!match || QUOTES.test(match[1])) return undefined;
-  return match[1].trim() || undefined;
+const exactPhrase = (keywords, mode) => {
+  const match = /^\s*(["“”])(.+)(["“”])\s*$/.exec(keywords || '');
+  if (!match || QUOTES.test(match[2])) return undefined;
+  if (mode !== SearchMode.Smart && (match[1] !== '"' || match[3] !== '"')) return undefined;
+  return match[2].trim() || undefined;
 };
 
 function ExactPhraseNotice({ phrase }) {
@@ -111,7 +115,7 @@ function RelatedHeading({ keywords }) {
 export default function Search(props) {
   const title = props.t('consumer.search.heading');
   const { keywords } = props;
-  const phrase = exactPhrase(keywords);
+  const phrase = exactPhrase(keywords, props.mode);
   const matchCount = props.match_count || 0;
   const relatedCount = props.related_count || 0;
   const related = props.confidence === 'related' && matchCount === 0;
@@ -144,7 +148,7 @@ export default function Search(props) {
           </p>
 
           {props.searched && <CorrectedNotice keywords={keywords} searched={props.searched} />}
-          {props.results && phrase && <ExactPhraseNotice phrase={phrase} />}
+          {props.results?.length > 0 && phrase && <ExactPhraseNotice phrase={phrase} />}
           {props.results?.length > 0 && related && <RelatedHeading keywords={keywords} />}
           {props.results && !related && <ResultCount total={props.count || 0} />}
           {props.results && !related && matchCount > 0 && relatedCount > 0 && (
@@ -153,6 +157,7 @@ export default function Search(props) {
               relatedCount={relatedCount}
               currentPage={props.current_page}
               pageSize={props.page_size}
+              totalPages={props.total_pages}
             />
           )}
           {props.results?.length > 0 && <SearchResults results={props.results} />}

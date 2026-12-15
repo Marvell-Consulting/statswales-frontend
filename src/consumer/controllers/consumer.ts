@@ -429,6 +429,7 @@ export const search = async (req: Request, res: Response) => {
       const pagination = pageInfo(page, limit, count);
 
       res.render('search', {
+        mode,
         keywords,
         results,
         count,

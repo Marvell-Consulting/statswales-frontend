@@ -7,20 +7,16 @@ import { dateFormat } from '../../../shared/utils/date-format';
 import { DatasetStatus } from '../../../shared/enums/dataset-status';
 import T from '../../../shared/views/components/T';
 import { SearchResultDTO, SimilarWord } from '../../../shared/dtos/search-result';
-
-const NOT_IN_A_WORD = '(?<![\\p{L}\\p{M}\\p{N}])';
-const NOT_IN_A_WORD_AFTER = '(?![\\p{L}\\p{M}\\p{N}])';
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+import { SIMILAR_WORD_CLASS, similarWordsPattern } from '../../../shared/utils/similar-words';
 
 // Marks each of the similar words in text, as a whole word and in any case, with a style other than the highlight
 // given to the search's own words
 const markSimilarWords = (text: string, similar: SimilarWord[]): React.ReactNode => {
-  const words = [...new Set(similar.map((s) => s.word))].filter((w) => w.length > 0);
-  if (words.length === 0) return text;
-  const pattern = new RegExp(`${NOT_IN_A_WORD}(${words.map(escapeRegExp).join('|')})${NOT_IN_A_WORD_AFTER}`, 'giu');
+  const pattern = similarWordsPattern(similar);
+  if (!pattern) return text;
   return text.split(pattern).map((part, i) =>
     i % 2 === 1 ? (
-      <span className="search-similar-word" key={i}>
+      <span className={SIMILAR_WORD_CLASS} key={i}>
         {part}
       </span>
     ) : (
@@ -48,11 +44,11 @@ function Reason({ dataset }: { dataset: SearchResultDTO }) {
         {list(
           dataset.matched_words.map((m) =>
             m.word === m.searched ? (
-              <T key={m.word} word={m.word} raw={true}>
+              <T key={`${m.word}:${m.searched}`} word={m.word} raw={true}>
                 consumer.search.reason.word
               </T>
             ) : (
-              <T key={m.word} word={m.word} searched={m.searched} raw={true}>
+              <T key={`${m.word}:${m.searched}`} word={m.word} searched={m.searched} raw={true}>
                 consumer.search.reason.word_form
               </T>
             )
@@ -74,7 +70,7 @@ function Reason({ dataset }: { dataset: SearchResultDTO }) {
         <T>consumer.search.reason.similar</T>{' '}
         {list(
           dataset.similar_words.map((s) => (
-            <T key={s.word} word={s.word} similar_to={s.similar_to} raw={true}>
+            <T key={`${s.word}:${s.similar_to}`} word={s.word} similar_to={s.similar_to} raw={true}>
               consumer.search.reason.similar_word
             </T>
           ))
@@ -97,14 +93,14 @@ export default function SearchResults({ results }: SearchResultsProps) {
   const { buildUrl, i18n } = useLocals();
 
   const renderTitle = (dataset: SearchResultDTO) => {
-    if (dataset.match_title && dataset.match_title.includes('<mark>')) {
+    if (dataset.match_title?.includes('<mark>')) {
       return <span dangerouslySetInnerHTML={{ __html: dataset.match_title }} />;
     }
     return markSimilarWords(dataset.title, dataset.similar_words ?? []);
   };
 
   const renderSummary = (dataset: SearchResultDTO) => {
-    if (dataset.match_summary && dataset.match_summary.includes('<mark>')) {
+    if (dataset.match_summary?.includes('<mark>')) {
       return <span dangerouslySetInnerHTML={{ __html: dataset.match_summary }} />;
     }
     return markSimilarWords(dataset.summary ?? '', dataset.similar_words ?? []);

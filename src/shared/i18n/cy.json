@@ -2190,7 +2190,12 @@
     "search": {
       "heading": "Chwilio StatsCymru",
       "button": "Chwilio",
-      "result_count": "<strong>{{total}}</strong> canlyniadau",
+      "result_count_zero": "<strong>{{total}}</strong> canlyniadau",
+      "result_count_one": "<strong>{{total}}</strong> canlyniad",
+      "result_count_two": "<strong>{{total}}</strong> canlyniadau",
+      "result_count_few": "<strong>{{total}}</strong> canlyniadau",
+      "result_count_many": "<strong>{{total}}</strong> canlyniadau",
+      "result_count_other": "<strong>{{total}}</strong> canlyniadau",
       "result_count_truncated": "Dangos y <strong>{{count}}</strong> cyntaf o <strong>{{total}}</strong> o ganlyniadau",
       "hint": "I ddod o hyd i union air neu ymadrodd, rhowch ef mewn dyfynodau, er enghraifft “gofal deintyddol”.",
       "no_results": {

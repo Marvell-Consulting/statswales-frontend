@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import request from 'supertest';
+import { JSDOM } from 'jsdom';
 
 import app from '../src/consumer/app';
 import { config } from '../src/shared/config';
@@ -8,7 +9,7 @@ import { AppEnv } from '../src/shared/config/env.enum';
 import { mockBackend } from './mocks/backend';
 
 // The page's text without its tags, as each part of a sentence may be in its own element
-const visibleText = (html: string) => html.replace(/<[^>]+>/g, '');
+const visibleText = (html: string) => new JSDOM(html).window.document.body.textContent ?? '';
 
 const dataset = { id: 'ds-1', title: 'Dental appointments', summary: 'Appointments at NHS dental practices' };
 
@@ -173,6 +174,25 @@ describe('Search', () => {
       }
     });
 
+    test('says nothing about an exact phrase when the search in quotes found nothing', async () => {
+      response = { data: [], count: 0 };
+
+      const res = await request(app).get(`/en-GB/search?keywords=${encodeURIComponent('"dental care"')}`);
+
+      expect(res.text).not.toContain('exact phrase');
+    });
+
+    test('says nothing about an exact phrase for curly quotes when smart search is off, as only straight ones keep it', async () => {
+      config.env = AppEnv.Staging;
+      response = { data: [dataset], count: 1 };
+
+      const curly = await request(app).get(`/en-GB/search?keywords=${encodeURIComponent('“dental care”')}`);
+      const straight = await request(app).get(`/en-GB/search?keywords=${encodeURIComponent('"dental care"')}`);
+
+      expect(curly.text).not.toContain('exact phrase');
+      expect(straight.text).toContain('Only datasets containing the exact phrase “dental care” are shown.');
+    });
+
     test('says nothing about an exact phrase when only part of the search is in quotes', async () => {
       response = { data: [dataset], count: 1, confidence: 'match' };
 
@@ -236,6 +256,15 @@ describe('Search', () => {
       );
     });
 
+    test('does not link to related results that start past the last page that can be opened by number', async () => {
+      response = { data: [dataset], count: 2210, confidence: 'match', match_count: 2200, related_count: 10 };
+
+      const res = await request(app).get('/en-GB/search?keywords=dental');
+
+      expect(res.text).toContain('10 are on related subjects');
+      expect(res.text).not.toContain('page_number=111');
+    });
+
     test('does not link to related results that start on the page shown', async () => {
       response = { data: [dataset], count: 35, confidence: 'match', match_count: 25, related_count: 10 };
 
@@ -255,7 +284,7 @@ describe('Search', () => {
 
       const res = await request(app).get('/en-GB/search?keywords=asthma');
 
-      expect(res.text).toContain('<strong>1</strong> results');
+      expect(res.text).toContain('<strong>1</strong> result<');
       expect(res.text).not.toContain('No results');
       expect(res.text).not.toContain('may be related');
     });
@@ -307,6 +336,17 @@ describe('Search', () => {
         expect(visibleText(text)).toContain('Similar words: “Dental” (like “teeth”)');
         expect(text).toContain('<span class="search-similar-word">Dental</span> practices');
         expect(text).toContain('Checks at <span class="search-similar-word">dental</span> practices');
+      });
+
+      test('marks similar words in a title that also has highlighted search words', async () => {
+        const text = await search({
+          title: 'Dental practices',
+          match_title: '<mark>Dental</mark> practices',
+          found_by: 'meaning',
+          similar_words: [{ word: 'practices', similar_to: 'clinics' }]
+        });
+
+        expect(text).toContain('<mark>Dental</mark> <span class="search-similar-word">practices</span>');
       });
 
       test('says it is on a related subject when it has no similar words', async () => {

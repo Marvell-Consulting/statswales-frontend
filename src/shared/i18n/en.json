@@ -2278,7 +2278,8 @@
     "search": {
       "heading": "Search StatsWales",
       "button": "Search",
-      "result_count": "<strong>{{total}}</strong> results",
+      "result_count_one": "<strong>{{total}}</strong> result",
+      "result_count_other": "<strong>{{total}}</strong> results",
       "result_count_truncated": "Showing first <strong>{{count}}</strong> of <strong>{{total}}</strong> results",
       "hint": "To find an exact word or phrase, put it in quotes, for example “dental care”.",
       "no_results": {
