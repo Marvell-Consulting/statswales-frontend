@@ -346,6 +346,29 @@ describe('Search', () => {
         expect(text).toContain('Has “Asthma” in its Condition filter');
       });
 
+      test('gives the words it contains and the filter value it has, each on its own line, when it has both', async () => {
+        const text = await search({
+          found_by: 'words',
+          matched_words: [{ word: 'cardiff', searched: 'cardiff' }],
+          filter_matches: [{ dimension: 'Area', column: 'area', reference: 'W06000015', value: 'Cardiff' }]
+        });
+
+        expect(text.match(/class="[^"]*search-reason[^"]*"/g)).toHaveLength(2);
+        expect(visibleText(text)).toContain('Contains “cardiff”');
+        expect(visibleText(text)).toContain('Has “Cardiff” in its Area filter');
+      });
+
+      test('gives only the words it contains when it has no filter value', async () => {
+        const text = await search({
+          found_by: 'words',
+          matched_words: [{ word: 'dental', searched: 'dental' }],
+          filter_matches: []
+        });
+
+        expect(text.match(/class="[^"]*search-reason[^"]*"/g)).toHaveLength(1);
+        expect(visibleText(text)).toContain('Contains “dental”');
+      });
+
       test('gives the similar words it has, and marks them in its title and summary', async () => {
         const text = await search({
           title: 'Dental practices',
@@ -524,6 +547,28 @@ describe('Search', () => {
         expect(text).toContain('Mae “Asthma” yn ei hidlydd Cyflwr');
         expect(text).toContain('Geiriau tebyg: “deintyddol” (fel “dannedd”)');
         expect(text).toContain('Wedi’i ganfod oherwydd ei fod ar bwnc cysylltiedig');
+      });
+
+      test('gives both the words and the filter value in Welsh when a result has both', async () => {
+        const text = visibleText(
+          await welsh('caerdydd', {
+            data: [
+              {
+                ...welshDataset,
+                found_by: 'words',
+                matched_words: [{ word: 'caerdydd', searched: 'caerdydd' }],
+                filter_matches: [{ dimension: 'Ardal', column: 'ardal', reference: 'W06000015', value: 'Caerdydd' }]
+              }
+            ],
+            count: 1,
+            confidence: 'match',
+            match_count: 1,
+            related_count: 0
+          })
+        );
+
+        expect(text).toContain('Yn cynnwys “caerdydd”');
+        expect(text).toContain('Mae “Caerdydd” yn ei hidlydd Ardal');
       });
 
       test('shows none of the English search text on Welsh pages', async () => {
