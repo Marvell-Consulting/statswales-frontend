@@ -257,6 +257,17 @@ describe('Search', () => {
       );
     });
 
+    test('links to the page after the matches when they fill their last page exactly', async () => {
+      // 20 results a page, so 20 matches fill page 1 and the related results start on page 2
+      response = { data: [dataset], count: 30, confidence: 'match', match_count: 20, related_count: 10 };
+
+      const res = await request(app).get('/en-GB/search?keywords=dental');
+
+      expect(res.text).toMatch(
+        /<a class="govuk-link" href="\/en-GB\/search\?keywords=dental&amp;page_number=2">(<span>)?10 are on related subjects/
+      );
+    });
+
     test('does not link to related results that start past the last page that can be opened by number', async () => {
       response = { data: [dataset], count: 2210, confidence: 'match', match_count: 2200, related_count: 10 };
 
@@ -405,10 +416,11 @@ describe('Search', () => {
             .filter(([key]) => key !== 'and')
             .map(([, value]) => value),
           search.result_count_one,
-          search.result_count_other
+          search.result_count_other,
+          search.result_count_truncated
         ];
         return values
-          .flatMap((value) => value.replace(/<[^>]*>/g, '').split(/\{\{[^}]*\}\}/))
+          .flatMap((value) => visibleText(value).split(/\{\{[^}]*\}\}/))
           .map((part) => part.trim())
           .filter((part) => part.length >= 4);
       };
