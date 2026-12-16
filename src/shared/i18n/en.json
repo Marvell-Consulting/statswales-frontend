@@ -2297,8 +2297,8 @@
         "matches_one": "{{count}} matches your search words",
         "matches_other": "{{count}} match your search words",
         "and": "and",
-        "related_one": "{{count}} is on a related subject",
-        "related_other": "{{count}} are on related subjects"
+        "related_one": "{{count}} is similar in meaning",
+        "related_other": "{{count}} are similar in meaning"
       },
       "reason": {
         "contains": "Contains",
@@ -2307,7 +2307,7 @@
         "filter": "Has “{{value}}” in its {{dimension}} filter",
         "similar": "Similar words:",
         "similar_word": "“{{word}}” (like “{{similar_to}}”)",
-        "related": "Found because it’s on a related subject"
+        "related": "Its title or summary is similar in meaning to your search"
       }
     },
     "topic_list": {

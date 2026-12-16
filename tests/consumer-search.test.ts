@@ -210,13 +210,13 @@ describe('Search', () => {
       expect(res.text).toContain('id="search-hint"');
     });
 
-    test('splits the number of results between those that match and those on related subjects', async () => {
+    test('splits the number of results between those that match and those similar in meaning', async () => {
       response = { data: [dataset], count: 5, confidence: 'match', match_count: 3, related_count: 2 };
 
       const res = await request(app).get('/en-GB/search?keywords=dental');
 
       expect(res.text).toContain('<strong>5</strong> results');
-      expect(visibleText(res.text)).toContain('3 match your search words and 2 are on related subjects.');
+      expect(visibleText(res.text)).toContain('3 match your search words and 2 are similar in meaning.');
     });
 
     test('splits the number of results in Welsh on the Welsh site', async () => {
@@ -224,9 +224,7 @@ describe('Search', () => {
 
       const res = await request(app).get('/cy-GB/search?keywords=deintyddol');
 
-      expect(visibleText(res.text)).toContain(
-        'Mae 3 yn cyfateb i eiriau eich chwiliad ac mae 2 ar bynciau cysylltiedig.'
-      );
+      expect(visibleText(res.text)).toContain('Mae 3 yn cyfateb i eiriau eich chwiliad ac mae 2 yn debyg o ran ystyr.');
     });
 
     test('uses the singular for 1 result of each kind', async () => {
@@ -235,7 +233,7 @@ describe('Search', () => {
       const res = await request(app).get('/en-GB/search?keywords=dental');
 
       expect(res.text).toContain('1 matches your search words');
-      expect(res.text).toContain('1 is on a related subject');
+      expect(res.text).toContain('1 is similar in meaning');
     });
 
     test('says "0 results" when nothing is found', async () => {
@@ -247,7 +245,7 @@ describe('Search', () => {
       expect(res.text).not.toContain('consumer.search.result_count');
     });
 
-    test('does not split the number of results when none are on related subjects', async () => {
+    test('does not split the number of results when none are similar in meaning', async () => {
       response = { data: [dataset], count: 3, confidence: 'match', match_count: 3, related_count: 0 };
 
       const res = await request(app).get('/en-GB/search?keywords=dental');
@@ -262,7 +260,7 @@ describe('Search', () => {
       const res = await request(app).get('/en-GB/search?keywords=dental&feature=smart-search');
 
       expect(res.text).toMatch(
-        /<a class="govuk-link" href="\/en-GB\/search\?keywords=dental&amp;feature=smart-search&amp;page_number=2">(<span>)?10 are on related subjects/
+        /<a class="govuk-link" href="\/en-GB\/search\?keywords=dental&amp;feature=smart-search&amp;page_number=2">(<span>)?10 are similar in meaning/
       );
     });
 
@@ -273,7 +271,7 @@ describe('Search', () => {
       const res = await request(app).get('/en-GB/search?keywords=dental');
 
       expect(res.text).toMatch(
-        /<a class="govuk-link" href="\/en-GB\/search\?keywords=dental&amp;page_number=2">(<span>)?10 are on related subjects/
+        /<a class="govuk-link" href="\/en-GB\/search\?keywords=dental&amp;page_number=2">(<span>)?10 are similar in meaning/
       );
     });
 
@@ -282,7 +280,7 @@ describe('Search', () => {
 
       const res = await request(app).get('/en-GB/search?keywords=dental');
 
-      expect(res.text).toContain('10 are on related subjects');
+      expect(res.text).toContain('10 are similar in meaning');
       expect(res.text).not.toContain('page_number=111');
     });
 
@@ -291,7 +289,7 @@ describe('Search', () => {
 
       const res = await request(app).get('/en-GB/search?keywords=dental&page_number=2');
 
-      expect(res.text).toContain('10 are on related subjects');
+      expect(res.text).toContain('10 are similar in meaning');
       expect(res.text).not.toContain('page_number=2">');
     });
 
@@ -316,7 +314,7 @@ describe('Search', () => {
       const res = await request(app).get('/en-GB/search?keywords=asthma');
 
       expect(res.text).not.toContain('may be related');
-      expect(visibleText(res.text)).toContain('1 matches your search words and 2 are on related subjects.');
+      expect(visibleText(res.text)).toContain('1 matches your search words and 2 are similar in meaning.');
     });
 
     describe('why each result was found', () => {
@@ -393,10 +391,10 @@ describe('Search', () => {
         expect(text).toContain('<mark>Dental</mark> <span class="search-similar-word">practices</span>');
       });
 
-      test('says it is on a related subject when it has no similar words', async () => {
+      test('says its title or summary is similar in meaning when it has no similar words', async () => {
         const text = await search({ found_by: 'meaning', similar_words: [] });
 
-        expect(text).toContain('Found because it’s on a related subject');
+        expect(text).toContain('Its title or summary is similar in meaning to your search');
       });
 
       test('gives no reason when the backend does not say how it was found', async () => {
@@ -495,7 +493,7 @@ describe('Search', () => {
           related_count: 1
         });
 
-        expect(visibleText(text)).toContain('Mae 1 yn cyfateb i eiriau eich chwiliad ac mae 1 ar bwnc cysylltiedig.');
+        expect(visibleText(text)).toContain('Mae 1 yn cyfateb i eiriau eich chwiliad ac mae 1 yn debyg o ran ystyr.');
       });
 
       test('links to the Welsh page where the related results start', async () => {
@@ -508,7 +506,7 @@ describe('Search', () => {
         });
 
         expect(text).toMatch(
-          /<a class="govuk-link" href="\/cy-GB\/search\?keywords=deintyddol&amp;page_number=2">(<span>)?mae 10 ar bynciau cysylltiedig/
+          /<a class="govuk-link" href="\/cy-GB\/search\?keywords=deintyddol&amp;page_number=2">(<span>)?mae 10 yn debyg o ran ystyr/
         );
       });
 
@@ -546,7 +544,7 @@ describe('Search', () => {
         expect(text).toContain('Yn cynnwys “dannedd”');
         expect(text).toContain('Mae “Asthma” yn ei hidlydd Cyflwr');
         expect(text).toContain('Geiriau tebyg: “deintyddol” (fel “dannedd”)');
-        expect(text).toContain('Wedi’i ganfod oherwydd ei fod ar bwnc cysylltiedig');
+        expect(text).toContain('Mae ei theitl neu ei chrynodeb yn debyg o ran ystyr i’ch chwiliad');
       });
 
       test('gives both the words and the filter value in Welsh when a result has both', async () => {
