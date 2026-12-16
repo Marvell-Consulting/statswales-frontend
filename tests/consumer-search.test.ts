@@ -5,6 +5,7 @@ import { JSDOM } from 'jsdom';
 import app from '../src/consumer/app';
 import { config } from '../src/shared/config';
 import { AppEnv } from '../src/shared/config/env.enum';
+import en from '../src/shared/i18n/en.json';
 
 import { mockBackend } from './mocks/backend';
 
@@ -379,6 +380,171 @@ describe('Search', () => {
         );
 
         expect(visibleText(text)).toContain('Yn cynnwys “apwyntiad” (ffurf ar “apwyntiadau”)');
+      });
+    });
+
+    describe('on the Welsh site', () => {
+      const welshDataset = { id: 'ds-cy', title: 'Apwyntiadau deintyddol', summary: 'Apwyntiadau mewn practisau' };
+
+      const welsh = async (keywords: string, body: Record<string, unknown>, query = '') => {
+        response = body;
+        const res = await request(app).get(`/cy-GB/search?keywords=${encodeURIComponent(keywords)}${query}`);
+        expect(res.status).toBe(200);
+        return res.text;
+      };
+
+      // Every piece of English text that the search page's notices, counts and reasons can show, without its
+      // placeholders and tags. A Welsh page that shows any of them has fallen back to English.
+      const englishSearchText = (): string[] => {
+        const search = en.consumer.search;
+        const values = [
+          search.hint,
+          ...Object.values(search.notice),
+          ...Object.values(search.reason),
+          ...Object.entries(search.split)
+            .filter(([key]) => key !== 'and')
+            .map(([, value]) => value),
+          search.result_count_one,
+          search.result_count_other
+        ];
+        return values
+          .flatMap((value) => value.replace(/<[^>]*>/g, '').split(/\{\{[^}]*\}\}/))
+          .map((part) => part.trim())
+          .filter((part) => part.length >= 4);
+      };
+
+      test('says under the search box, in Welsh, how to search for an exact phrase', async () => {
+        const text = await welsh('', { data: [], count: 0 });
+
+        expect(text).toContain(
+          'I ddod o hyd i union air neu ymadrodd, rhowch ef mewn dyfynodau, er enghraifft “gofal deintyddol”.'
+        );
+        expect(text).toContain('aria-describedby="search-hint"');
+      });
+
+      test('says in Welsh that a search in quotes shows only the exact phrase', async () => {
+        const text = await welsh('"gofal deintyddol"', { data: [welshDataset], count: 1, confidence: 'match' });
+
+        expect(text).toContain(
+          'Dim ond setiau data sy’n cynnwys yr union ymadrodd “gofal deintyddol” sy’n cael eu dangos.'
+        );
+      });
+
+      test.each([
+        [1, 'canlyniad'],
+        [2, 'canlyniadau'],
+        [3, 'canlyniadau'],
+        [6, 'canlyniadau'],
+        [20, 'canlyniadau']
+      ])('gives a count of %i as "%s" in Welsh', async (count, word) => {
+        const text = await welsh('deintyddol', { data: [welshDataset], count, confidence: 'match' });
+
+        expect(text).toContain(`<strong>${count}</strong> ${word}<`);
+      });
+
+      test('splits the number of results in Welsh for 1 of each kind', async () => {
+        const text = await welsh('deintyddol', {
+          data: [welshDataset],
+          count: 2,
+          confidence: 'match',
+          match_count: 1,
+          related_count: 1
+        });
+
+        expect(visibleText(text)).toContain('Mae 1 yn cyfateb i eiriau eich chwiliad ac mae 1 ar bwnc cysylltiedig.');
+      });
+
+      test('links to the Welsh page where the related results start', async () => {
+        const text = await welsh('deintyddol', {
+          data: [welshDataset],
+          count: 35,
+          confidence: 'match',
+          match_count: 25,
+          related_count: 10
+        });
+
+        expect(text).toMatch(
+          /<a class="govuk-link" href="\/cy-GB\/search\?keywords=deintyddol&amp;page_number=2">(<span>)?mae 10 ar bynciau cysylltiedig/
+        );
+      });
+
+      test('gives each kind of reason in Welsh', async () => {
+        const text = visibleText(
+          await welsh('dannedd', {
+            data: [
+              {
+                ...welshDataset,
+                id: 'words',
+                found_by: 'words',
+                matched_words: [{ word: 'dannedd', searched: 'dannedd' }]
+              },
+              {
+                ...welshDataset,
+                id: 'filter',
+                found_by: 'filter',
+                filter_matches: [{ dimension: 'Cyflwr', column: 'cyflwr', reference: 'AST', value: 'Asthma' }]
+              },
+              {
+                ...welshDataset,
+                id: 'similar',
+                found_by: 'meaning',
+                similar_words: [{ word: 'deintyddol', similar_to: 'dannedd' }]
+              },
+              { ...welshDataset, id: 'related', found_by: 'meaning', similar_words: [] }
+            ],
+            count: 4,
+            confidence: 'match',
+            match_count: 2,
+            related_count: 2
+          })
+        );
+
+        expect(text).toContain('Yn cynnwys “dannedd”');
+        expect(text).toContain('Mae “Asthma” yn ei hidlydd Cyflwr');
+        expect(text).toContain('Geiriau tebyg: “deintyddol” (fel “dannedd”)');
+        expect(text).toContain('Wedi’i ganfod oherwydd ei fod ar bwnc cysylltiedig');
+      });
+
+      test('shows none of the English search text on Welsh pages', async () => {
+        const pages = [
+          await welsh('cyfrifad', {
+            data: [
+              { ...welshDataset, found_by: 'words', matched_words: [{ word: 'cyfrifiad', searched: 'cyfrifiad' }] }
+            ],
+            count: 1,
+            searched: 'cyfrifiad',
+            corrected: { cyfrifad: 'cyfrifiad' }
+          }),
+          await welsh('dannedd', { data: [welshDataset], count: 1, confidence: 'related' }),
+          await welsh('"gofal deintyddol"', { data: [welshDataset], count: 1, confidence: 'match' }),
+          await welsh('dannedd', {
+            data: [
+              {
+                ...welshDataset,
+                id: 'filter',
+                found_by: 'filter',
+                filter_matches: [{ dimension: 'Cyflwr', column: 'cyflwr', reference: 'AST', value: 'Asthma' }]
+              },
+              {
+                ...welshDataset,
+                id: 'similar',
+                found_by: 'meaning',
+                similar_words: [{ word: 'deintyddol', similar_to: 'dannedd' }]
+              },
+              { ...welshDataset, id: 'related', found_by: 'meaning', similar_words: [] }
+            ],
+            count: 3,
+            confidence: 'match',
+            match_count: 1,
+            related_count: 2
+          })
+        ].map(visibleText);
+
+        const english = englishSearchText();
+        expect(english.length).toBeGreaterThan(10);
+        for (const page of pages) {
+          for (const part of english) expect(page).not.toContain(part);
+        }
       });
     });
 
