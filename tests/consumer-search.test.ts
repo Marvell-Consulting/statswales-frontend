@@ -238,6 +238,15 @@ describe('Search', () => {
       expect(res.text).toContain('1 is on a related subject');
     });
 
+    test('says "0 results" when nothing is found', async () => {
+      response = { data: [], count: 0 };
+
+      const res = await request(app).get('/en-GB/search?keywords=zzzz');
+
+      expect(res.text).toContain('<strong>0</strong> results<');
+      expect(res.text).not.toContain('consumer.search.result_count');
+    });
+
     test('does not split the number of results when none are on related subjects', async () => {
       response = { data: [dataset], count: 3, confidence: 'match', match_count: 3, related_count: 0 };
 
