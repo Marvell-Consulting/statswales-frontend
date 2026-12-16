@@ -35,6 +35,8 @@ jobs:
       # with sigstore/fulcio when running outside of PRs.
       id-token: write
       security-events: write
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
 
     steps:
       - name: Checkout repository
@@ -47,6 +49,17 @@ jobs:
         uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
         with:
           cosign-release: 'v2.6.2'
+
+      # Sign in to Docker Hub before anything pulls from it (BuildKit and the base image), as Docker Hub allows more pulls
+      # signed in than the shared, anonymous limit GitHub's runners hit. Skipped without the secrets, as for Dependabot
+      # and forks, which then pull anonymously.
+      # https://github.com/docker/login-action
+      - name: Log into Docker Hub
+        if: env.DOCKERHUB_USERNAME != ''
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       # Set up BuildKit Docker container builder to be able to build
       # multi-platform images and export cache
