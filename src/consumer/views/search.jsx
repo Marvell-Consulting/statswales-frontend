@@ -39,7 +39,7 @@ function ResultCount({ total }) {
   );
 }
 
-// A count split between results that match the search and those on related subjects. When the related results start
+// A count split between results that match the search and those similar in meaning. When the related results start
 // on a later page that can be opened by number, their part of the count links to that page.
 function SplitCount({ matchCount, relatedCount, currentPage, pageSize, totalPages }) {
   const { buildUrl, url, i18n } = useLocals();
