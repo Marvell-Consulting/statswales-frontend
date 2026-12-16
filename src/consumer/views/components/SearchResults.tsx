@@ -25,7 +25,8 @@ const markSimilarWords = (text: string, similar: SimilarWord[]): React.ReactNode
   );
 };
 
-// Why the result was found, from what the backend says, or nothing if it doesn't say
+// Why the result was found, from what the backend says, with a line for each reason, or nothing if it doesn't say.
+// A result with the search's words can also have a filter value with them, so it gets a line for each.
 function Reason({ dataset }: { dataset: SearchResultDTO }) {
   const list = (items: React.ReactNode[]) =>
     items.map((item, i) => (
@@ -35,10 +36,10 @@ function Reason({ dataset }: { dataset: SearchResultDTO }) {
       </React.Fragment>
     ));
 
-  let reason: React.ReactNode = null;
+  const reasons: React.ReactNode[] = [];
 
   if (dataset.found_by === 'words' && dataset.matched_words?.length) {
-    reason = (
+    reasons.push(
       <>
         <T>consumer.search.reason.contains</T>{' '}
         {list(
@@ -56,16 +57,22 @@ function Reason({ dataset }: { dataset: SearchResultDTO }) {
         )}
       </>
     );
-  } else if (dataset.found_by === 'filter' && dataset.filter_matches?.length) {
-    reason = list(
-      dataset.filter_matches.map((f) => (
-        <T key={`${f.column}:${f.reference}`} value={f.value} dimension={f.dimension} raw={true}>
-          consumer.search.reason.filter
-        </T>
-      ))
+  }
+
+  if ((dataset.found_by === 'words' || dataset.found_by === 'filter') && dataset.filter_matches?.length) {
+    reasons.push(
+      list(
+        dataset.filter_matches.map((f) => (
+          <T key={`${f.column}:${f.reference}`} value={f.value} dimension={f.dimension} raw={true}>
+            consumer.search.reason.filter
+          </T>
+        ))
+      )
     );
-  } else if (dataset.found_by === 'meaning' && dataset.similar_words?.length) {
-    reason = (
+  }
+
+  if (dataset.found_by === 'meaning' && dataset.similar_words?.length) {
+    reasons.push(
       <>
         <T>consumer.search.reason.similar</T>{' '}
         {list(
@@ -78,11 +85,18 @@ function Reason({ dataset }: { dataset: SearchResultDTO }) {
       </>
     );
   } else if (dataset.found_by === 'meaning') {
-    reason = <T>consumer.search.reason.related</T>;
+    reasons.push(<T>consumer.search.reason.related</T>);
   }
 
-  if (!reason) return null;
-  return <p className="govuk-body-s search-reason govuk-!-margin-bottom-1">{reason}</p>;
+  return (
+    <>
+      {reasons.map((reason, i) => (
+        <p className="govuk-body-s search-reason govuk-!-margin-bottom-1" key={i}>
+          {reason}
+        </p>
+      ))}
+    </>
+  );
 }
 
 interface SearchResultsProps {
