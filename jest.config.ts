@@ -4,7 +4,7 @@ import { createJsWithTsPreset } from 'ts-jest';
 const config: Config = {
   ...createJsWithTsPreset({ tsconfig: 'tsconfig.test.json' }),
   extensionsToTreatAsEsm: ['.ts'],
-  transformIgnorePatterns: ['/node_modules/(?!(marked|nanoid|until-async|jsdom|parse5)/)'],
+  transformIgnorePatterns: ['/node_modules/(?!(marked|nanoid|until-async|jsdom|parse5|entities)/)'],
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': '$1'
   },
